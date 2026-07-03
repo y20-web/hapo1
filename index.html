@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>亦力宇宙無限公司 - 棒球用品行動收銀系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons for Baseball Style -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            dodgerblue: '#005A9C', // Dodgers Royal Blue
+            dodgersilver: '#A5ACAF', // Dodgers Silver
+            dodgerred: '#EF3E42', // Dodgers Red Accent
+            dodgernavy: '#0A2342' // Deep Navy
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    /* Baseball pattern accent */
+    .baseball-seam {
+      background-image: radial-gradient(#EF3E42 10%, transparent 11%), radial-gradient(#EF3E42 10%, transparent 11%);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-dodgerblue text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <div class="bg-white text-dodgerblue p-2 rounded-full w-10 h-10 flex items-center justify-center font-black shadow-inner">
+          <i class="fa-solid fa-baseball-bat-ball text-lg text-dodgerred"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-wider flex items-center">
+            亦力宇宙無限公司
+            <span class="ml-2 px-2 py-0.5 bg-dodgerred text-white text-xs font-bold rounded-full animate-pulse">
+              ⚾ 攤位 POS
+            </span>
+          </h1>
+          <p class="text-xs text-slate-200">棒球用品專屬雲端/單機收銀系統</p>
+        </div>
+      </div>
+      
+      <!-- Nav Tabs -->
+      <nav class="flex space-x-1 mt-2 sm:mt-0 bg-dodgernavy p-1 rounded-lg">
+        <button onclick="switchTab('pos')" id="tab-pos" class="tab-btn px-4 py-2 rounded-md text-sm font-bold transition-all duration-200 bg-dodgerblue text-white">
+          <i class="fa-solid fa-cash-register mr-1"></i> 商品收銀
+        </button>
+        <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-2 rounded-md text-sm font-bold text-slate-300 hover:text-white transition-all duration-200">
+          <i class="fa-solid fa-boxes-stacked mr-1"></i> 商品管理
+        </button>
+        <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn px-4 py-2 rounded-md text-sm font-bold text-slate-300 hover:text-white transition-all duration-200">
+          <i class="fa-solid fa-chart-line mr-1"></i> 營收統計
+        </button>
+        <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-4 py-2 rounded-md text-sm font-bold text-slate-300 hover:text-white transition-all duration-200">
+          <i class="fa-solid fa-file-invoice-dollar mr-1"></i> 歷史訂單
+        </button>
+      </nav>
+    </div>
+    <!-- Dodgers Red accent line -->
+    <div class="h-1 bg-dodgerred"></div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4">
+    
+    <!-- SECTION 1: POS (Cashier) -->
+    <section id="sec-pos" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left side: Category & Products Grid -->
+      <div class="lg:col-span-7 flex flex-col space-y-4">
+        <!-- Quick search & Category selection -->
+        <div class="bg-white p-4 rounded-xl shadow-sm flex flex-wrap gap-2 items-center justify-between">
+          <div class="relative flex-1 min-w-[180px]">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="text" id="search-product" oninput="filterProducts()" placeholder="搜尋商品名稱..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dodgerblue text-sm">
+          </div>
+          <div class="flex flex-wrap gap-1" id="category-filters">
+            <!-- Loaded dynamically in JavaScript -->
+          </div>
+        </div>
+
+        <!-- Products List -->
+        <div id="pos-products-grid" class="flex flex-col space-y-6 overflow-y-auto max-h-[calc(100vh-240px)] pr-1 custom-scroll">
+          <!-- Dynamically Rendered with category headers & sub-grids -->
+        </div>
+      </div>
+
+      <!-- Right side: Shopping Cart & Checkout -->
+      <div class="lg:col-span-5 bg-white rounded-xl shadow-md border border-slate-100 flex flex-col h-[calc(100vh-160px)] min-h-[500px]">
+        <!-- Cart Header -->
+        <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl">
+          <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-receipt text-dodgerblue text-lg"></i>
+            <span class="font-extrabold text-slate-800">當前收銀明細</span>
+          </div>
+          <button onclick="clearCart()" class="text-xs text-dodgerred hover:text-red-700 font-semibold flex items-center space-x-1">
+            <i class="fa-solid fa-trash-can"></i> <span>清空全部</span>
+          </button>
+        </div>
+
+        <!-- Cart Items -->
+        <div id="cart-items-container" class="flex-grow p-4 overflow-y-auto space-y-3 custom-scroll">
+          <!-- Empty state -->
+          <div class="h-full flex flex-col items-center justify-center text-slate-400 space-y-2 py-10">
+            <i class="fa-solid fa-cart-shopping text-4xl text-slate-300"></i>
+            <p class="text-sm">尚未選購商品，點擊左側商品加入</p>
+          </div>
+        </div>
+
+        <!-- Billing details & Cash calculator -->
+        <div class="p-4 bg-slate-50 border-t border-slate-100 space-y-4 rounded-b-xl">
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-sm text-slate-600">
+              <span>品項總數:</span>
+              <span id="cart-item-count" class="font-bold">0 件</span>
+            </div>
+            <div class="flex justify-between items-center border-t border-dashed border-slate-300 pt-2">
+              <span class="text-base font-bold text-slate-800">應收總計:</span>
+              <span id="cart-total" class="text-2xl font-extrabold text-dodgerblue">$0</span>
+            </div>
+          </div>
+
+          <!-- Payment Input -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">實收金額 ($)</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400 text-sm">$</span>
+                <input type="number" id="cash-input" oninput="calculateChange()" placeholder="請輸入金額" class="w-full pl-6 pr-2 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dodgerblue font-bold text-slate-800 text-lg">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">應找零錢 ($)</label>
+              <div class="bg-white border border-slate-200 rounded-lg py-2 px-3 text-lg font-extrabold text-dodgerred h-[42px] flex items-center">
+                <span id="change-display">$0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Cash Buttons -->
+          <div class="flex gap-1.5 justify-between">
+            <button onclick="setQuickCash(100)" class="flex-1 py-1 bg-white border border-slate-300 hover:border-dodgerblue hover:bg-slate-50 rounded text-xs font-bold text-slate-700">+$100</button>
+            <button onclick="setQuickCash(500)" class="flex-1 py-1 bg-white border border-slate-300 hover:border-dodgerblue hover:bg-slate-50 rounded text-xs font-bold text-slate-700">+$500</button>
+            <button onclick="setQuickCash(1000)" class="flex-1 py-1 bg-white border border-slate-300 hover:border-dodgerblue hover:bg-slate-50 rounded text-xs font-bold text-slate-700">+$1000</button>
+            <button onclick="setQuickCash('exact')" class="flex-1 py-1 bg-dodgernavy hover:bg-slate-800 text-white rounded text-xs font-bold">剛剛好</button>
+          </div>
+
+          <!-- Checkout Button -->
+          <button onclick="checkout()" class="w-full bg-dodgerblue hover:bg-[#004b82] text-white py-3.5 px-4 rounded-xl font-bold text-lg flex items-center justify-center shadow-md transition-all duration-200">
+            <span>確認結帳，列印訂單</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- SECTION 2: PRODUCT MANAGEMENT -->
+    <section id="sec-inventory" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-md border border-slate-100">
+        <div class="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-800 flex items-center">
+              <i class="fa-solid fa-baseball text-dodgerblue mr-2"></i>
+              商品品項與庫存管理
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">在這裡可以自由新增、編輯或刪除架上商品。點擊表頭的<b>類別、商品名稱、單價、庫存</b>可自由排序。</p>
+          </div>
+          <button onclick="openProductModal()" class="bg-dodgerblue hover:bg-[#004b82] text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center space-x-1 shadow-sm">
+            <i class="fa-solid fa-plus"></i> <span>新增商品</span>
+          </button>
+        </div>
+
+        <!-- Inventory List Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200 select-none">
+                <th onclick="toggleInventorySort('category')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 transition duration-150">
+                  類別 <span id="sort-icon-category" class="ml-1"><i class="fa-solid fa-sort text-slate-300"></i></span>
+                </th>
+                <th onclick="toggleInventorySort('name')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 transition duration-150">
+                  商品名稱 <span id="sort-icon-name" class="ml-1"><i class="fa-solid fa-sort text-slate-300"></i></span>
+                </th>
+                <th onclick="toggleInventorySort('price')" class="py-3.5 px-4 text-right cursor-pointer hover:bg-slate-100 transition duration-150">
+                  單價 <span id="sort-icon-price" class="ml-1"><i class="fa-solid fa-sort text-slate-300"></i></span>
+                </th>
+                <th onclick="toggleInventorySort('stock')" class="py-3.5 px-4 text-center cursor-pointer hover:bg-slate-100 transition duration-150">
+                  庫存數量 <span id="sort-icon-stock" class="ml-1"><i class="fa-solid fa-sort text-slate-300"></i></span>
+                </th>
+                <th class="py-3.5 px-4">狀態</th>
+                <th class="py-3.5 px-4 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- SECTION 3: REPORTS & STATISTICS -->
+    <section id="sec-reports" class="tab-content hidden space-y-6">
+      <!-- High Level Stats Row -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Daily -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-dodgerblue flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-slate-500 uppercase">今日營業額</span>
+            <h3 id="stat-daily-revenue" class="text-2xl font-black text-slate-800 mt-1">$0</h3>
+            <p id="stat-daily-count" class="text-xs text-slate-400 mt-1">共 0 筆訂單</p>
+          </div>
+          <div class="bg-blue-50 text-dodgerblue p-4 rounded-full">
+            <i class="fa-solid fa-calendar-day text-2xl"></i>
+          </div>
+        </div>
+        <!-- Weekly -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-dodgersilver flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-slate-500 uppercase">本週營業額 (7天)</span>
+            <h3 id="stat-weekly-revenue" class="text-2xl font-black text-slate-800 mt-1">$0</h3>
+            <p id="stat-weekly-count" class="text-xs text-slate-400 mt-1">共 0 筆訂單</p>
+          </div>
+          <div class="bg-slate-100 text-slate-600 p-4 rounded-full">
+            <i class="fa-solid fa-calendar-week text-2xl"></i>
+          </div>
+        </div>
+        <!-- Monthly -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-dodgerred flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-slate-500 uppercase">本月營業額 (30天)</span>
+            <h3 id="stat-monthly-revenue" class="text-2xl font-black text-slate-800 mt-1">$0</h3>
+            <p id="stat-monthly-count" class="text-xs text-slate-400 mt-1">共 0 筆訂單</p>
+          </div>
+          <div class="bg-red-50 text-dodgerred p-4 rounded-full">
+            <i class="fa-solid fa-calendar-days text-2xl"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts & Leaderboards Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Sales Leaderboard (Left/7 cols) -->
+        <div class="lg:col-span-7 bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+          <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center">
+            <i class="fa-solid fa-trophy text-yellow-500 mr-2"></i>
+            熱銷商品排行榜 (全期銷售量)
+          </h3>
+          <div class="space-y-4" id="leaderboard-container">
+            <!-- Dynamically Rendered Bars -->
+          </div>
+        </div>
+
+        <!-- Analytics Overview & Tips (Right/5 cols) -->
+        <div class="lg:col-span-5 bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col justify-between">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center">
+              <i class="fa-solid fa-lightbulb text-amber-500 mr-2"></i>
+              亦力宇宙營運助手
+            </h3>
+            <div class="space-y-3 text-sm text-slate-600 mt-4">
+              <!-- Dynamic Month Sales Analysis -->
+              <div id="monthly-analysis-card" class="p-3 bg-slate-50 rounded-lg">
+                <!-- Dynamically populated via javascript -->
+              </div>
+              <div class="p-3 bg-red-50 text-red-900 rounded-lg">
+                <strong class="text-dodgerred block mb-1">🚨 警示：需補貨商品</strong>
+                <span id="low-stock-helper-text">當前無低庫存警告商品。</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 border-t border-slate-100 pt-4 text-center">
+            <p class="text-xs text-slate-400">系統即時計算所有在線/單機歷史銷售數據</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- SECTION 4: ORDER HISTORY & EXCEL EXPORT -->
+    <section id="sec-history" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-md border border-slate-100">
+        <!-- Filter Controls -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-800 flex items-center">
+              <i class="fa-solid fa-history text-dodgerblue mr-2"></i>
+              歷史銷售訂單明細
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">選取特定日期區間，可直接打包匯出 Excel (CSV) 銷售報表。</p>
+          </div>
+
+          <!-- Date Range Filter & Export button -->
+          <div class="flex flex-wrap items-end gap-3 w-full md:w-auto">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">開始日期</label>
+              <input type="date" id="filter-start-date" class="border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-dodgerblue">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">結束日期</label>
+              <input type="date" id="filter-end-date" class="border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-dodgerblue">
+            </div>
+            <button onclick="applyDateFilter()" class="bg-dodgernavy hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-sm font-semibold">
+              篩選
+            </button>
+            <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg text-sm font-bold flex items-center space-x-1.5 shadow-sm">
+              <i class="fa-solid fa-file-excel"></i> <span>匯出 Excel (CSV)</span>
+            </button>
+            <button onclick="clearOrdersInDateRange()" class="bg-dodgerred hover:bg-red-700 text-white px-4 py-1.5 rounded-lg text-sm font-bold flex items-center space-x-1.5 shadow-sm transition-all">
+              <i class="fa-solid fa-trash-can"></i> <span>清除此區間訂單</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4">訂單編號</th>
+                <th class="py-3 px-4">時間</th>
+                <th class="py-3 px-4">品項明細</th>
+                <th class="py-3 px-4 text-right">交易總計</th>
+                <th class="py-3 px-4 text-right">實收</th>
+                <th class="py-3 px-4 text-right">找零</th>
+                <th class="py-3 px-4 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+          <div id="history-empty-state" class="hidden py-12 text-center text-slate-400">
+            <i class="fa-solid fa-folder-open text-4xl mb-2 text-slate-300"></i>
+            <p class="text-sm">在此日期區間內無銷售訂單數據</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: Checkout Success Receipt (Like McDonald's ticket dispenser) -->
+  <div id="receipt-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden z-50 p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border-4 border-dodgerblue flex flex-col transform scale-95 transition-all">
+      <!-- Dodgers Blue Top Header -->
+      <div class="bg-dodgerblue text-white py-4 px-6 text-center relative baseball-seam">
+        <h3 class="text-lg font-black tracking-wider">感謝光臨 亦力宇宙</h3>
+        <p class="text-xs text-slate-200 mt-1">⚾ 訂單明細收據 ⚾</p>
+      </div>
+
+      <!-- Receipt Body (Styled like real paper thermal print) -->
+      <div class="bg-yellow-50 p-6 flex-grow space-y-4 text-slate-800 font-mono relative">
+        <!-- Jagged line effect -->
+        <div class="text-center pb-3 border-b border-dashed border-slate-400">
+          <div class="text-xs text-slate-500">ORDER NO</div>
+          <div id="rec-order-no" class="text-2xl font-black text-dodgerblue tracking-widest mt-1">TCW-XXXXXXXX</div>
+          <div id="rec-date" class="text-xs text-slate-400 mt-1">2026/06/04 12:41:00</div>
+        </div>
+
+        <!-- Items Table -->
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between font-bold border-b border-slate-300 pb-1 text-xs">
+            <span>商品</span>
+            <div class="flex space-x-6">
+              <span>數量</span>
+              <span>金額</span>
+            </div>
+          </div>
+          <div id="rec-items-list" class="space-y-1.5 text-xs">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+
+        <!-- Total, cash, change -->
+        <div class="border-t border-dashed border-slate-400 pt-3 space-y-1.5 text-xs">
+          <div class="flex justify-between">
+            <span>應收總金額:</span>
+            <span id="rec-total" class="font-extrabold text-sm">$0</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>現場實收:</span>
+            <span id="rec-cash" class="font-bold">$0</span>
+          </div>
+          <div class="flex justify-between text-dodgerred font-bold">
+            <span>現場找零:</span>
+            <span id="rec-change" class="text-sm font-extrabold">$0</span>
+          </div>
+        </div>
+
+        <!-- Footer Note -->
+        <div class="text-center pt-4 border-t border-slate-300 text-[10px] text-slate-500 leading-relaxed">
+          亦力宇宙無限公司 擁有最終解釋權<br>
+          統編：99999999 / 感謝支持台灣基層棒球！
+        </div>
+      </div>
+
+      <!-- Close Action -->
+      <div class="bg-slate-100 p-4 border-t border-slate-200">
+        <button onclick="closeReceiptModal()" class="w-full bg-dodgerblue hover:bg-[#004b82] text-white py-3 rounded-xl font-bold tracking-wider flex items-center justify-center space-x-2 shadow">
+          <i class="fa-solid fa-circle-check"></i>
+          <span>完成（關閉收據）</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 2: Product Create / Edit -->
+  <div id="product-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden z-50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-100">
+      <div class="bg-dodgerblue text-white py-4 px-6 flex justify-between items-center">
+        <h3 id="product-modal-title" class="text-base font-extrabold">新增棒球商品</h3>
+        <button onclick="closeProductModal()" class="text-white hover:text-slate-200">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form id="product-form" onsubmit="saveProduct(event)" class="p-6 space-y-4">
+        <input type="hidden" id="prod-id">
+        
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">商品名稱 <span class="text-dodgerred">*</span></label>
+          <input type="text" id="prod-name" required placeholder="例如：亦力特製職棒楓木棒" class="w-full px-3.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dodgerblue text-sm">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">類別 <span class="text-dodgerred">*</span></label>
+          <div class="flex gap-2">
+            <select id="prod-category" required class="flex-grow px-3.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dodgerblue text-sm">
+              <!-- Dynamically populated without emojis -->
+            </select>
+            <button type="button" onclick="toggleCustomCategoryField()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+              <i class="fa-solid fa-plus"></i> 自訂
+            </button>
+          </div>
+          
+          <!-- Custom category input field (Starts hidden) -->
+          <div id="custom-category-wrapper" class="mt-2 hidden">
+            <input type="text" id="prod-category-custom" placeholder="請輸入自訂類別名稱 (純文字)" class="w-full px-3.5 py-2 border border-slate-300 bg-amber-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">販售價格 ($) <span class="text-dodgerred">*</span></label>
+            <input type="number" id="prod-price" required min="1" placeholder="例如：3500" class="w-full px-3.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dodgerblue text-sm font-semibold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">初始庫存量 <span class="text-dodgerred">*</span></label>
+            <input type="number" id="prod-stock" required min="0" placeholder="例如：10" class="w-full px-3.5 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dodgerblue text-sm font-semibold">
+          </div>
+        </div>
+
+        <div class="bg-amber-50 p-3 rounded-lg border border-amber-200 text-xs text-amber-800 flex items-start space-x-2">
+          <i class="fa-solid fa-circle-info mt-0.5"></i>
+          <span>當庫存設定低於 3 時，系統將會在收銀介面自動標示「注意庫存低於3」的提示標籤。</span>
+        </div>
+
+        <div class="flex space-x-3 pt-2">
+          <button type="button" onclick="closeProductModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-sm transition">
+            取消
+          </button>
+          <button type="submit" class="flex-1 py-2.5 bg-dodgerblue hover:bg-[#004b82] text-white font-bold rounded-lg text-sm transition">
+            儲存商品
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- MODAL 3: Reusable Custom Confirmation Modal (Dodgers Premium Theme) -->
+  <div id="custom-confirm-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden z-50 p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border-2 border-dodgerblue flex flex-col transform transition-all duration-300">
+      <div class="bg-slate-50 py-4 px-6 text-center border-b border-slate-100">
+        <div class="mx-auto w-12 h-12 flex items-center justify-center rounded-full bg-red-50 text-dodgerred mb-2">
+          <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+        </div>
+        <h3 id="custom-confirm-title" class="text-lg font-extrabold text-slate-800">確認執行操作？</h3>
+      </div>
+      <div class="p-6 bg-white">
+        <p id="custom-confirm-text" class="text-xs text-slate-500 text-center leading-relaxed whitespace-pre-wrap">
+          此步驟操作非常重要，請確認是否執行。
+        </p>
+      </div>
+      <div class="bg-slate-50 p-4 border-t border-slate-100 flex space-x-3">
+        <button onclick="closeCustomConfirm()" class="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition">
+          取消
+        </button>
+        <button id="custom-confirm-btn" onclick="executeCustomConfirm()" class="flex-1 py-2.5 bg-dodgerred hover:bg-red-700 text-white font-bold rounded-xl text-xs transition">
+          確認執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Notification Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+
+  <!-- App Footer -->
+  <footer class="bg-dodgernavy text-white text-xs py-4 text-center border-t border-dodgerred">
+    <p>© 2026 亦力宇宙無限公司. All Rights Reserved. Harry and Potter Baseball POS.</p>
+  </footer>
+
+  <!-- Web Audio Synthesizer (No external dependencies, pure satisfaction!) -->
+  <script>
+    // Create professional beeps for interactions and ka-ching for checkout
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+    }
+
+    function playClickSound() {
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime); // 600Hz
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+      } catch(e) {}
+    }
+
+    function playKachingSound() {
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        
+        const now = audioCtx.currentTime;
+        // Two tone bell chime
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        const gain2 = audioCtx.createGain();
+
+        osc1.connect(gain1); gain1.connect(audioCtx.destination);
+        osc2.connect(gain2); gain2.connect(audioCtx.destination);
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(1000, now);
+        osc1.frequency.exponentialRampToValueAtTime(1500, now + 0.15);
+        gain1.gain.setValueAtTime(0.1, now);
+        gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(2200, now + 0.05);
+        gain2.gain.setValueAtTime(0.05, now + 0.05);
+        gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+        osc1.start(now);
+        osc1.stop(now + 0.3);
+        osc2.start(now + 0.05);
+        osc2.stop(now + 0.45);
+      } catch(e) {}
+    }
+  </script>
+
+  <!-- Core App Logic -->
+  <script>
+    // Return self-drawn highly detailed SVG vector elements representing requested objects
+    function getCategoryIcon(category, extraClasses = '') {
+      const classes = `w-5 h-5 inline-block ${extraClasses}`;
+      if (category === '球棒') {
+        return `
+          <svg class="${classes}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Sleek Wooden Bat angled -->
+            <path d="M12 52L48 16C50 14 53 14 55 16C57 18 57 21 55 23L19 59C17 61 14 61 12 59C10 57 10 54 12 52Z" fill="#D2B48C" stroke="#8B5A2B" stroke-width="2"/>
+            <path d="M12 52L19 45L22 48L15 55Z" fill="#333"/>
+            <circle cx="11" cy="53" r="3.5" fill="#8B5A2B"/>
+            <circle cx="48" cy="48" r="8" fill="#FFF" stroke="#EF3E42" stroke-width="1.5" stroke-dasharray="2 1"/>
+          </svg>
+        `;
+      }
+      if (category === '手套') {
+        return `
+          <svg class="${classes}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Highly detailed hand glove catcher style -->
+            <path d="M16 24C16 16 22 10 28 10C31 10 33 12 34 15C36 12 39 10 42 10C48 10 52 14 52 20C52 32 46 48 32 54C18 48 12 34 12 28C12 26 14 24 16 24Z" fill="#CD853F" stroke="#8B5A2B" stroke-width="2"/>
+            <path d="M28 16H42M28 22H42M35 10V26" stroke="#8B5A2B" stroke-width="1.5"/>
+            <circle cx="35" cy="34" r="6" fill="#FFF" stroke="#EF3E42" stroke-width="1" stroke-dasharray="2 1"/>
+          </svg>
+        `;
+      }
+      if (category === '棒球') {
+        return `
+          <svg class="${classes}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="26" fill="#FFF" stroke="#A5ACAF" stroke-width="2"/>
+            <!-- Left curve stitch -->
+            <path d="M16 16C24 24 24 40 16 48" stroke="#EF3E42" stroke-width="2" stroke-linecap="round"/>
+            <!-- Right curve stitch -->
+            <path d="M48 16C40 24 40 40 48 48" stroke="#EF3E42" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (category === '服飾') {
+        return `
+          <svg class="${classes}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 40C12 24 20 16 32 16C44 16 52 24 52 40H12Z" fill="#005A9C" stroke="#0A2342" stroke-width="2"/>
+            <path d="M44 40C48 40 56 42 60 45C54 48 42 46 38 43" fill="#0A2342" stroke="#0A2342" stroke-width="1.5"/>
+            <circle cx="32" cy="15" r="3" fill="#EF3E42"/>
+            <path d="M30 24L32 28L34 24M32 28V33" stroke="#FFF" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (category === '器材') {
+        return `
+          <svg class="${classes}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Flat Home Base plate angled -->
+            <path d="M32 10L54 28V54H10V28L32 10Z" fill="#F8FAFC" stroke="#A5ACAF" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M32 16L48 30V48H16V30L32 16Z" stroke="#D1D5DB" stroke-width="1" stroke-linejoin="round"/>
+            <rect x="28" y="54" width="8" height="6" fill="#A5ACAF"/>
+          </svg>
+        `;
+      }
+      return ``; // Empty string for custom categories (No icon)
+    }
+
+    // Default Stock/Products (Optimized categories)
+    const DEFAULT_PRODUCTS = [
+      { id: 'prod_1', name: '亦力特製職棒楓木棒', price: 3500, stock: 5, category: '球棒' },
+      { id: 'prod_2', name: '道奇聯名極速縫線棒球', price: 150, stock: 25, category: '棒球' },
+      { id: 'prod_3', name: '宇宙無限特製金牌手套', price: 4800, stock: 2, category: '手套' },
+      { id: 'prod_4', name: '選手級防滑噴霧', price: 350, stock: 12, category: '器材' },
+      { id: 'prod_5', name: '亦力宇宙不對稱棒球帽', price: 850, stock: 8, category: '服飾' },
+      { id: 'prod_6', name: '重裝打擊透氣防護頭盔', price: 1600, stock: 1, category: '器材' }
+    ];
+
+    const DEFAULT_CATEGORIES = ['球棒', '手套', '棒球', '服飾', '器材'];
+
+    let state = {
+      products: [],
+      categories: [],
+      orders: [],
+      cart: {}, // productId -> quantity
+      currentCategory: 'All',
+      searchQuery: '',
+      selectedStartDate: '',
+      selectedEndDate: '',
+      // Interactive Inventory Sorting properties
+      inventorySortBy: 'category', // 'category', 'name', 'price', 'stock'
+      inventorySortOrder: 'asc' // 'asc', 'desc'
+    };
+
+    // Keep track of active confirm callback
+    let activeConfirmCallback = null;
+
+    // Load data from LocalStorage on mount
+    function initData() {
+      const storedProducts = localStorage.getItem('yili_universe_products');
+      const storedOrders = localStorage.getItem('yili_universe_orders');
+      const storedCategories = localStorage.getItem('yili_universe_categories');
+
+      if (storedProducts) {
+        state.products = JSON.parse(storedProducts);
+      } else {
+        state.products = DEFAULT_PRODUCTS;
+        saveProductsToLocal();
+      }
+
+      if (storedCategories) {
+        state.categories = JSON.parse(storedCategories);
+      } else {
+        state.categories = DEFAULT_CATEGORIES;
+        saveCategoriesToLocal();
+      }
+
+      if (storedOrders) {
+        state.orders = JSON.parse(storedOrders);
+      } else {
+        state.orders = [];
+      }
+
+      // Default date filters for reports (this month)
+      const now = new Date();
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+      document.getElementById('filter-start-date').value = firstDay;
+      document.getElementById('filter-end-date').value = lastDay;
+      state.selectedStartDate = firstDay;
+      state.selectedEndDate = lastDay;
+
+      renderAll();
+    }
+
+    function saveProductsToLocal() {
+      localStorage.setItem('yili_universe_products', JSON.stringify(state.products));
+    }
+
+    function saveCategoriesToLocal() {
+      localStorage.setItem('yili_universe_categories', JSON.stringify(state.categories));
+    }
+
+    function saveOrdersToLocal() {
+      localStorage.setItem('yili_universe_orders', JSON.stringify(state.orders));
+    }
+
+    // Tab Switching
+    function switchTab(tabId) {
+      playClickSound();
+      
+      // Update Tab CSS
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-dodgerblue', 'text-white');
+        btn.classList.add('text-slate-300', 'hover:text-white');
+      });
+      document.getElementById(`tab-${tabId}`).classList.remove('text-slate-300', 'hover:text-white');
+      document.getElementById(`tab-${tabId}`).classList.add('bg-dodgerblue', 'text-white');
+
+      // Update Section visibility
+      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`sec-${tabId}`).classList.remove('hidden');
+
+      // Specific Tab Re-renders
+      if (tabId === 'pos') {
+        renderProductsGrid();
+      } else if (tabId === 'inventory') {
+        renderInventoryTable();
+      } else if (tabId === 'reports') {
+        renderReports();
+      } else if (tabId === 'history') {
+        renderOrdersTable();
+      }
+    }
+
+    // Notify/Toast Messages
+    function showToast(message, type = 'success') {
+      const toastContainer = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      const bgColor = type === 'success' ? 'bg-emerald-600' : type === 'warning' ? 'bg-amber-600' : 'bg-red-600';
+      const icon = type === 'success' ? 'fa-circle-check' : type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-exclamation';
+
+      toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-2 text-sm font-bold transform translate-y-2 opacity-0 transition-all duration-300`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${message}</span>`;
+      
+      toastContainer.appendChild(toast);
+      
+      // Animation trigger
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 50);
+
+      // Dismiss timer
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    /* ---------------- CUSTOM INTERACTIVE CONFIRM MODAL ---------------- */
+    function showCustomConfirm(title, message, onConfirm, buttonText = "確認執行", buttonColorClass = "bg-dodgerred hover:bg-red-700") {
+      document.getElementById('custom-confirm-title').innerText = title;
+      document.getElementById('custom-confirm-text').innerText = message;
+      
+      const confirmBtn = document.getElementById('custom-confirm-btn');
+      confirmBtn.className = `flex-1 py-2.5 text-white font-bold rounded-xl text-xs transition ${buttonColorClass}`;
+      confirmBtn.innerText = buttonText;
+      
+      activeConfirmCallback = onConfirm;
+      
+      const modal = document.getElementById('custom-confirm-modal');
+      modal.classList.remove('hidden');
+    }
+
+    function closeCustomConfirm() {
+      playClickSound();
+      document.getElementById('custom-confirm-modal').classList.add('hidden');
+      activeConfirmCallback = null;
+    }
+
+    function executeCustomConfirm() {
+      if (activeConfirmCallback) {
+        activeConfirmCallback();
+      }
+      closeCustomConfirm();
+    }
+
+
+    /* ---------------- POS RENDER & EVENTS ---------------- */
+
+    function filterCategory(cat) {
+      playClickSound();
+      state.currentCategory = cat;
+      renderCategoryFilters();
+      renderProductsGrid();
+    }
+
+    function renderCategoryFilters() {
+      const container = document.getElementById('category-filters');
+      container.innerHTML = '';
+
+      // "All" filter button
+      const allBtn = document.createElement('button');
+      allBtn.onclick = () => filterCategory('All');
+      allBtn.className = `cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${
+        state.currentCategory === 'All' ? 'bg-dodgerblue text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+      }`;
+      allBtn.innerText = '全部';
+      container.appendChild(allBtn);
+
+      // Dynamic Categories buttons
+      state.categories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.onclick = () => filterCategory(cat);
+        btn.className = `cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${
+          state.currentCategory === cat ? 'bg-dodgerblue text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }`;
+        btn.innerText = cat;
+        container.appendChild(btn);
+      });
+    }
+
+    function filterProducts() {
+      state.searchQuery = document.getElementById('search-product').value.toLowerCase();
+      renderProductsGrid();
+    }
+
+    function renderProductsGrid() {
+      const grid = document.getElementById('pos-products-grid');
+      grid.innerHTML = '';
+
+      // Filter products first by search query
+      let filtered = state.products.filter(p => p.name.toLowerCase().includes(state.searchQuery));
+
+      // If a specific category is selected, filter by that as well
+      if (state.currentCategory !== 'All') {
+        filtered = filtered.filter(p => p.category === state.currentCategory);
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-16 text-center text-slate-400">
+            <i class="fa-solid fa-ban text-3xl mb-2"></i>
+            <p class="text-sm">找不到符合篩選的商品品項</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Determine which categories to show
+      const categoriesToShow = state.currentCategory === 'All' ? state.categories : [state.currentCategory];
+
+      categoriesToShow.forEach(cat => {
+        const catProducts = filtered.filter(p => p.category === cat);
+        if (catProducts.length === 0) return;
+
+        // Render Category Header with Custom SVG Drawings + Category name
+        const headerDiv = document.createElement('div');
+        headerDiv.className = "col-span-full flex items-center space-x-2 bg-dodgernavy text-white px-4 py-2 rounded-xl text-xs font-black shadow-sm mt-3 mb-1 select-none border-l-4 border-dodgerred";
+        
+        const iconSvg = getCategoryIcon(cat, 'w-6 h-6');
+        headerDiv.innerHTML = `
+          ${iconSvg}
+          <span class="tracking-wider text-sm ${iconSvg ? 'ml-0' : 'ml-1'}">${cat} 類別</span>
+        `;
+        grid.appendChild(headerDiv);
+
+        // Render Sub-grid wrapper for this category (Fully responsive layout)
+        const subGrid = document.createElement('div');
+        subGrid.className = "col-span-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 mb-4";
+
+        catProducts.forEach(p => {
+          const isLowStock = p.stock < 3;
+          const isOutOfStock = p.stock === 0;
+
+          const card = document.createElement('div');
+          card.className = `bg-white p-4 rounded-xl border transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-visible group min-h-[110px] ${
+            isOutOfStock ? 'opacity-65 border-slate-200' : 'hover:shadow-md hover:border-dodgerblue cursor-pointer border-slate-100'
+          }`;
+          
+          if (!isOutOfStock) {
+            card.onclick = () => addToCart(p.id);
+          }
+
+          // Warning Label for low stock
+          let stockWarningBadge = '';
+          if (isOutOfStock) {
+            stockWarningBadge = `<span class="absolute top-2 right-2 px-1.5 py-0.5 bg-slate-600 text-white text-[9px] font-black rounded uppercase">已售完</span>`;
+          } else if (isLowStock) {
+            stockWarningBadge = `
+              <span class="absolute top-2 right-2 px-1.5 py-0.5 bg-dodgerred text-white text-[9px] font-black rounded flex items-center space-x-0.5 animate-pulse">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>注意庫存低於3</span>
+              </span>`;
+          }
+
+          card.innerHTML = `
+            ${stockWarningBadge}
+            <div class="mb-3 pr-10">
+              <h4 class="text-sm font-extrabold text-slate-800 leading-snug break-words whitespace-pre-wrap">${p.name}</h4>
+            </div>
+            <div class="flex items-center justify-between mt-auto pt-2 border-t border-slate-100">
+              <span class="text-sm font-black text-dodgerblue">$${p.price.toLocaleString()}</span>
+              <span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded">庫存: ${p.stock}</span>
+            </div>
+          `;
+
+          subGrid.appendChild(card);
+        });
+
+        grid.appendChild(subGrid);
+      });
+    }
+
+    // Shopping Cart Operations
+    function addToCart(productId) {
+      playClickSound();
+      const product = state.products.find(p => p.id === productId);
+      if (!product) return;
+
+      const currentQtyInCart = state.cart[productId] || 0;
+      if (currentQtyInCart >= product.stock) {
+        showToast(`抱歉，庫存僅剩 ${product.stock} 件，無法加更多至購物車！`, 'warning');
+        return;
+      }
+
+      state.cart[productId] = currentQtyInCart + 1;
+      renderCart();
+    }
+
+    function updateCartQty(productId, qty) {
+      playClickSound();
+      const product = state.products.find(p => p.id === productId);
+      if (!product) return;
+
+      if (qty <= 0) {
+        delete state.cart[productId];
+      } else if (qty > product.stock) {
+        showToast(`已達此商品庫存上限！ (僅剩 ${product.stock} 件)`, 'warning');
+        state.cart[productId] = product.stock;
+      } else {
+        state.cart[productId] = qty;
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      playClickSound();
+      state.cart = {};
+      document.getElementById('cash-input').value = '';
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      container.innerHTML = '';
+
+      const keys = Object.keys(state.cart);
+      if (keys.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-slate-400 space-y-2 py-12">
+            <i class="fa-solid fa-cart-shopping text-4xl text-slate-300"></i>
+            <p class="text-sm">尚未選購商品，點擊左側商品加入</p>
+          </div>
+        `;
+        document.getElementById('cart-item-count').innerText = '0 件';
+        document.getElementById('cart-total').innerText = '$0';
+        document.getElementById('change-display').innerText = '$0';
+        return;
+      }
+
+      let total = 0;
+      let totalCount = 0;
+
+      keys.forEach(id => {
+        const product = state.products.find(p => p.id === id);
+        if (!product) return;
+
+        const qty = state.cart[id];
+        const itemTotal = product.price * qty;
+        total += itemTotal;
+        totalCount += qty;
+
+        const row = document.createElement('div');
+        row.className = "flex items-center justify-between p-3 bg-white border border-slate-100 rounded-lg shadow-sm";
+        row.innerHTML = `
+          <div class="flex items-center space-x-2">
+            <div class="w-8 h-8 flex items-center justify-center bg-slate-50 rounded">
+              ${getCategoryIcon(product.category, 'w-6 h-6') || '<i class="fa-solid fa-tag text-slate-400"></i>'}
+            </div>
+            <div>
+              <h5 class="text-xs font-black text-slate-800 line-clamp-1">${product.name}</h5>
+              <span class="text-xs text-dodgerblue font-bold">$${product.price.toLocaleString()}</span>
+            </div>
+          </div>
+          <div class="flex items-center space-x-3">
+            <!-- Qty Select -->
+            <div class="flex items-center border border-slate-200 rounded">
+              <button onclick="updateCartQty('${id}', ${qty - 1})" class="px-2 py-1 hover:bg-slate-50 text-slate-600 font-bold">-</button>
+              <span class="px-2.5 text-xs font-extrabold text-slate-700">${qty}</span>
+              <button onclick="updateCartQty('${id}', ${qty + 1})" class="px-2 py-1 hover:bg-slate-50 text-slate-600 font-bold">+</button>
+            </div>
+            <!-- Subtotal -->
+            <span class="text-sm font-black text-slate-800 min-w-[70px] text-right">$${itemTotal.toLocaleString()}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      document.getElementById('cart-item-count').innerText = `${totalCount} 件`;
+      document.getElementById('cart-total').innerText = `$${total.toLocaleString()}`;
+      
+      calculateChange();
+    }
+
+    function calculateChange() {
+      const total = getCartTotalValue();
+      const cashInput = document.getElementById('cash-input').value;
+      const cash = parseFloat(cashInput) || 0;
+      
+      const changeDisplay = document.getElementById('change-display');
+
+      if (cashInput === '') {
+        changeDisplay.innerText = '$0';
+        changeDisplay.className = "bg-white border border-slate-200 rounded-lg py-2 px-3 text-lg font-extrabold text-slate-400 h-[42px] flex items-center";
+        return;
+      }
+
+      if (cash < total) {
+        changeDisplay.innerText = '金額不足';
+        changeDisplay.className = "bg-red-50 border border-red-200 rounded-lg py-2 px-3 text-sm font-extrabold text-dodgerred h-[42px] flex items-center justify-center";
+      } else {
+        const change = cash - total;
+        changeDisplay.innerText = `$${change.toLocaleString()}`;
+        changeDisplay.className = "bg-emerald-50 border border-emerald-200 rounded-lg py-2 px-3 text-lg font-extrabold text-emerald-600 h-[42px] flex items-center";
+      }
+    }
+
+    function getCartTotalValue() {
+      let total = 0;
+      Object.keys(state.cart).forEach(id => {
+        const product = state.products.find(p => p.id === id);
+        if (product) {
+          total += product.price * state.cart[id];
+        }
+      });
+      return total;
+    }
+
+    // Accumulating cash value when clicking quick cash buttons
+    function setQuickCash(val) {
+      playClickSound();
+      const total = getCartTotalValue();
+      const cashInput = document.getElementById('cash-input');
+
+      if (val === 'exact') {
+        cashInput.value = total;
+      } else {
+        const currentCash = parseFloat(cashInput.value) || 0;
+        cashInput.value = currentCash + val;
+      }
+      calculateChange();
+    }
+
+    // Checkout Proceed
+    function checkout() {
+      const total = getCartTotalValue();
+      if (total === 0) {
+        showToast('購物車內尚未添加任何商品！', 'error');
+        return;
+      }
+
+      const cashInput = document.getElementById('cash-input').value;
+      if (cashInput === '') {
+        showToast('請輸入實收金額！', 'error');
+        return;
+      }
+
+      const cash = parseFloat(cashInput);
+      if (cash < total) {
+        showToast('實收金額不足，無法結帳！', 'error');
+        return;
+      }
+
+      playKachingSound();
+
+      // Generate Order Number: TCW-YYYYMMDD-XXXX
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const date = String(now.getDate()).padStart(2, '0');
+      const prefix = `TCW-${year}${month}${date}-`;
+      
+      // Calculate sequence
+      const todayOrders = state.orders.filter(o => o.orderNo.startsWith(prefix));
+      const sequence = String(todayOrders.length + 1).padStart(4, '0');
+      const orderNo = `${prefix}${sequence}`;
+
+      // Assemble Items Detail
+      const items = [];
+      Object.keys(state.cart).forEach(id => {
+        const product = state.products.find(p => p.id === id);
+        const qty = state.cart[id];
+        
+        items.push({
+          productId: id,
+          name: product.name,
+          price: product.price,
+          quantity: qty,
+          category: product.category
+        });
+
+        // Deduct inventory stock!
+        product.stock -= qty;
+      });
+
+      // Assemble Order
+      const newOrder = {
+        id: 'ord_' + Date.now(),
+        orderNo: orderNo,
+        items: items,
+        total: total,
+        cashReceived: cash,
+        change: cash - total,
+        timestamp: now.toISOString()
+      };
+
+      // Update State
+      state.orders.unshift(newOrder); // Add to beginning
+      state.cart = {}; // Clear cart
+
+      // Save to localStorage
+      saveProductsToLocal();
+      saveOrdersToLocal();
+
+      // Show Success Modal / Receipt
+      showReceiptModal(newOrder);
+
+      // Reset Cash Input & POS View
+      document.getElementById('cash-input').value = '';
+      renderProductsGrid();
+      renderCart();
+
+      showToast(`結帳完成！ 訂單號: ${orderNo}`, 'success');
+    }
+
+
+    /* ---------------- RECEIPT MODAL ---------------- */
+
+    function showReceiptModal(order) {
+      document.getElementById('rec-order-no').innerText = order.orderNo;
+      
+      const formattedDate = new Date(order.timestamp).toLocaleString('zh-TW', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      });
+      document.getElementById('rec-date').innerText = formattedDate;
+
+      const itemsList = document.getElementById('rec-items-list');
+      itemsList.innerHTML = '';
+
+      order.items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = "flex justify-between items-center";
+        
+        const iconSvg = getCategoryIcon(item.category, 'w-4 h-4');
+        row.innerHTML = `
+          <span class="flex items-center space-x-1">
+            ${iconSvg || '<i class="fa-solid fa-tag text-slate-400 text-[10px]"></i>'}
+            <span>${item.name}</span>
+          </span>
+          <div class="flex space-x-8">
+            <span>x${item.quantity}</span>
+            <span class="font-bold">$${(item.price * item.quantity).toLocaleString()}</span>
+          </div>
+        `;
+        itemsList.appendChild(row);
+      });
+
+      document.getElementById('rec-total').innerText = `$${order.total.toLocaleString()}`;
+      document.getElementById('rec-cash').innerText = `$${order.cashReceived.toLocaleString()}`;
+      document.getElementById('rec-change').innerText = `$${order.change.toLocaleString()}`;
+
+      // Trigger Modal Show
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.firstElementChild.classList.remove('scale-95', 'opacity-0');
+      }, 10);
+    }
+
+    function closeReceiptModal() {
+      playClickSound();
+      const modal = document.getElementById('receipt-modal');
+      modal.firstElementChild.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 200);
+    }
+
+
+    /* ---------------- INVENTORY TABLE MANAGEMENT ---------------- */
+
+    function toggleInventorySort(field) {
+      playClickSound();
+      if (state.inventorySortBy === field) {
+        state.inventorySortOrder = state.inventorySortOrder === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.inventorySortBy = field;
+        state.inventorySortOrder = 'asc';
+      }
+      renderInventoryTable();
+    }
+
+    function renderInventoryTable() {
+      const tbody = document.getElementById('inventory-table-body');
+      tbody.innerHTML = '';
+
+      const fields = ['category', 'name', 'price', 'stock'];
+      fields.forEach(f => {
+        const iconSpan = document.getElementById(`sort-icon-${f}`);
+        if (iconSpan) {
+          if (state.inventorySortBy === f) {
+            iconSpan.innerHTML = state.inventorySortOrder === 'asc' 
+              ? '<i class="fa-solid fa-sort-up text-dodgerblue"></i>' 
+              : '<i class="fa-solid fa-sort-down text-dodgerblue"></i>';
+          } else {
+            iconSpan.innerHTML = '<i class="fa-solid fa-sort text-slate-300"></i>';
+          }
+        }
+      });
+
+      let sortedProducts = [...state.products];
+      const categoryPriority = { '球棒': 1, '手套': 2, '棒球': 3, '服飾': 4, '器材': 5 };
+
+      sortedProducts.sort((a, b) => {
+        let valA, valB;
+        if (state.inventorySortBy === 'category') {
+          valA = categoryPriority[a.category] || 99;
+          valB = categoryPriority[b.category] || 99;
+          if (valA !== valB) {
+            return state.inventorySortOrder === 'asc' ? valA - valB : valB - valA;
+          }
+          return state.inventorySortOrder === 'asc' 
+            ? a.category.localeCompare(b.category, 'zh-TW') 
+            : b.category.localeCompare(a.category, 'zh-TW');
+        } else if (state.inventorySortBy === 'name') {
+          return state.inventorySortOrder === 'asc' 
+            ? a.name.localeCompare(b.name, 'zh-TW') 
+            : b.name.localeCompare(a.name, 'zh-TW');
+        } else if (state.inventorySortBy === 'price') {
+          valA = a.price;
+          valB = b.price;
+        } else if (state.inventorySortBy === 'stock') {
+          valA = a.stock;
+          valB = b.stock;
+        }
+
+        if (valA < valB) return state.inventorySortOrder === 'asc' ? -1 : 1;
+        if (valA > valB) return state.inventorySortOrder === 'asc' ? 1 : -1;
+        return 0;
+      });
+
+      sortedProducts.forEach(p => {
+        const isLowStock = p.stock < 3;
+        const isOutOfStock = p.stock === 0;
+
+        let statusBadge = '';
+        if (isOutOfStock) {
+          statusBadge = '<span class="px-2.5 py-1 text-xs font-bold bg-slate-100 text-slate-500 rounded-full">已斷貨</span>';
+        } else if (isLowStock) {
+          statusBadge = '<span class="px-2.5 py-1 text-xs font-bold bg-red-100 text-dodgerred rounded-full flex items-center w-fit space-x-1 animate-pulse"><i class="fa-solid fa-triangle-exclamation"></i> <span>注意庫存低於3</span></span>';
+        } else {
+          statusBadge = '<span class="px-2.5 py-1 text-xs font-bold bg-green-100 text-green-700 rounded-full">庫存充足</span>';
+        }
+
+        const iconSvg = getCategoryIcon(p.category, 'w-6 h-6 select-none');
+
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+        tr.innerHTML = `
+          <td class="py-4 px-4 font-bold text-slate-800 flex items-center space-x-2">
+            ${iconSvg}
+            <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${p.category}</span>
+          </td>
+          <td class="py-4 px-4 font-extrabold text-slate-800 break-words">${p.name}</td>
+          <td class="py-4 px-4 text-right font-black text-dodgerblue">$${p.price.toLocaleString()}</td>
+          <td class="py-4 px-4 text-center font-extrabold ${isLowStock ? 'text-dodgerred text-lg' : 'text-slate-700'}">${p.stock}</td>
+          <td class="py-4 px-4">${statusBadge}</td>
+          <td class="py-4 px-4 text-center">
+            <div class="flex items-center justify-center space-x-2">
+              <button onclick="openProductModal('${p.id}')" class="text-dodgerblue hover:text-[#004b82] text-xs font-bold border border-blue-200 px-2 py-1 rounded hover:bg-blue-50 transition">
+                <i class="fa-solid fa-pen-to-square"></i> 編輯
+              </button>
+              <button onclick="deleteProduct('${p.id}')" class="text-dodgerred hover:text-red-700 text-xs font-bold border border-red-200 px-2 py-1 rounded hover:bg-red-50 transition">
+                <i class="fa-solid fa-trash"></i> 刪除
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Populate category dropdown select
+    function renderCategoryDropdown() {
+      const select = document.getElementById('prod-category');
+      select.innerHTML = '';
+      state.categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.text = cat;
+        select.appendChild(opt);
+      });
+    }
+
+    // Toggle custom category input fields
+    function toggleCustomCategoryField() {
+      playClickSound();
+      const wrapper = document.getElementById('custom-category-wrapper');
+      const customInput = document.getElementById('prod-category-custom');
+      
+      if (wrapper.classList.contains('hidden')) {
+        wrapper.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        wrapper.classList.add('hidden');
+        customInput.value = '';
+      }
+    }
+
+    function openProductModal(id = null) {
+      playClickSound();
+      const modal = document.getElementById('product-modal');
+      const form = document.getElementById('product-form');
+      form.reset();
+
+      document.getElementById('custom-category-wrapper').classList.add('hidden');
+      document.getElementById('prod-category-custom').value = '';
+
+      renderCategoryDropdown();
+
+      if (id) {
+        document.getElementById('product-modal-title').innerText = "編輯棒球商品資訊";
+        const p = state.products.find(item => item.id === id);
+        if (p) {
+          document.getElementById('prod-id').value = p.id;
+          document.getElementById('prod-name').value = p.name;
+          document.getElementById('prod-category').value = p.category;
+          document.getElementById('prod-price').value = p.price;
+          document.getElementById('prod-stock').value = p.stock;
+        }
+      } else {
+        document.getElementById('product-modal-title').innerText = "新增架上棒球商品";
+        document.getElementById('prod-id').value = '';
+        if (state.categories.length > 0) {
+          document.getElementById('prod-category').value = state.categories[0];
+        }
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeProductModal() {
+      playClickSound();
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
+    function saveProduct(event) {
+      event.preventDefault();
+      playClickSound();
+
+      const id = document.getElementById('prod-id').value;
+      const name = document.getElementById('prod-name').value;
+      const price = parseFloat(document.getElementById('prod-price').value);
+      const stock = parseInt(document.getElementById('prod-stock').value);
+      
+      let category = document.getElementById('prod-category').value;
+      const customCatVal = document.getElementById('prod-category-custom').value.trim();
+      const isCustomWrapperVisible = !document.getElementById('custom-category-wrapper').classList.contains('hidden');
+
+      if (isCustomWrapperVisible && customCatVal !== '') {
+        category = customCatVal;
+        if (!state.categories.includes(category)) {
+          state.categories.push(category);
+          saveCategoriesToLocal();
+          renderCategoryFilters();
+        }
+      }
+
+      if (id) {
+        const index = state.products.findIndex(p => p.id === id);
+        if (index !== -1) {
+          state.products[index] = { ...state.products[index], name, category, price, stock };
+          showToast(`「${name}」修改成功！`, 'success');
+        }
+      } else {
+        const newProd = {
+          id: 'prod_' + Date.now(),
+          name, category, price, stock
+        };
+        state.products.push(newProd);
+        showToast(`「${name}」已成功上架！`, 'success');
+      }
+
+      saveProductsToLocal();
+      closeProductModal();
+      renderInventoryTable();
+      renderProductsGrid();
+    }
+
+    function deleteProduct(id) {
+      playClickSound();
+      const p = state.products.find(item => item.id === id);
+      if (!p) return;
+
+      // Dodgers Premium Custom Confirm (Safe for iFrame execution)
+      showCustomConfirm(
+        '確認刪除商品',
+        `您確定要將商品「${p.name}」下架並徹底刪除嗎？此操作將不可逆。`,
+        () => {
+          state.products = state.products.filter(item => item.id !== id);
+          delete state.cart[id];
+          
+          saveProductsToLocal();
+          renderInventoryTable();
+          renderProductsGrid();
+          renderCart();
+          showToast(`商品「${p.name}」已下架刪除！`, 'warning');
+        },
+        '確認刪除',
+        'bg-dodgerred hover:bg-red-700'
+      );
+    }
+
+
+    /* ---------------- REPORTS & STATISTICS ---------------- */
+
+    function renderReports() {
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(now.getDate() - 7);
+
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(now.getDate() - 30);
+
+      let dailyRevenue = 0, dailyCount = 0;
+      let weeklyRevenue = 0, weeklyCount = 0;
+      let monthlyRevenue = 0, monthlyCount = 0;
+
+      const salesVolumeMap = {};
+      const monthlyCategorySales = {};
+
+      state.orders.forEach(o => {
+        const oDate = new Date(o.timestamp);
+        const oDateStr = o.timestamp.split('T')[0];
+
+        // 1. Daily Stats
+        if (oDateStr === todayStr) {
+          dailyRevenue += o.total;
+          dailyCount++;
+        }
+
+        // 2. Weekly Stats
+        if (oDate >= sevenDaysAgo) {
+          weeklyRevenue += o.total;
+          weeklyCount++;
+        }
+
+        // 3. Monthly Stats
+        if (oDate >= thirtyDaysAgo) {
+          monthlyRevenue += o.total;
+          monthlyCount++;
+          
+          o.items.forEach(item => {
+            const p = state.products.find(prod => prod.id === item.productId);
+            const cat = p ? p.category : '其他';
+            monthlyCategorySales[cat] = (monthlyCategorySales[cat] || 0) + (item.price * item.quantity);
+          });
+        }
+
+        // Aggregate All-time Leaderboard
+        o.items.forEach(item => {
+          salesVolumeMap[item.productId] = (salesVolumeMap[item.productId] || 0) + item.quantity;
+        });
+      });
+
+      // Update counters in UI
+      document.getElementById('stat-daily-revenue').innerText = `$${dailyRevenue.toLocaleString()}`;
+      document.getElementById('stat-daily-count').innerText = `共 ${dailyCount} 筆交易`;
+
+      document.getElementById('stat-weekly-revenue').innerText = `$${weeklyRevenue.toLocaleString()}`;
+      document.getElementById('stat-weekly-count').innerText = `共 ${weeklyCount} 筆交易`;
+
+      document.getElementById('stat-monthly-revenue').innerText = `$${monthlyRevenue.toLocaleString()}`;
+      document.getElementById('stat-monthly-count').innerText = `共 ${monthlyCount} 筆交易`;
+
+      // Draw Top Products Leaderboard
+      const leaderboardContainer = document.getElementById('leaderboard-container');
+      leaderboardContainer.innerHTML = '';
+
+      const sortedLeaderboard = state.products.map(p => {
+        return {
+          ...p,
+          soldCount: salesVolumeMap[p.id] || 0
+        };
+      }).sort((a, b) => b.soldCount - a.soldCount);
+
+      const maxSold = Math.max(...sortedLeaderboard.map(item => item.soldCount), 1);
+
+      sortedLeaderboard.forEach((item, index) => {
+        const percentage = (item.soldCount / maxSold) * 100;
+        const barColor = index === 0 ? 'bg-dodgerblue' : index === 1 ? 'bg-dodgersilver' : index === 2 ? 'bg-dodgerred' : 'bg-slate-400';
+
+        const iconSvg = getCategoryIcon(item.category, 'w-4 h-4 inline-block');
+
+        const row = document.createElement('div');
+        row.className = "space-y-1.5";
+        row.innerHTML = `
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-bold text-slate-700 flex items-center space-x-1.5">
+              <span class="w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-black ${
+                index < 3 ? 'bg-dodgernavy text-white' : 'bg-slate-100 text-slate-500'
+              }">${index + 1}</span>
+              <span class="flex items-center space-x-1">
+                ${iconSvg || '<i class="fa-solid fa-tag text-slate-400 text-[10px]"></i>'}
+                <span>${item.name}</span>
+              </span>
+            </span>
+            <span class="font-black text-slate-800">${item.soldCount} 件</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+            <div class="${barColor} h-full rounded-full transition-all duration-1000" style="width: ${percentage}%"></div>
+          </div>
+        `;
+        leaderboardContainer.appendChild(row);
+      });
+
+      // Update monthly analysis card dynamically
+      const monthlyAvgOrder = monthlyCount > 0 ? Math.round(monthlyRevenue / monthlyCount) : 0;
+      let bestCategory = '無資料';
+      let maxCatSales = 0;
+      Object.keys(monthlyCategorySales).forEach(cat => {
+        if (monthlyCategorySales[cat] > maxCatSales) {
+          maxCatSales = monthlyCategorySales[cat];
+          bestCategory = cat;
+        }
+      });
+
+      const analysisCard = document.getElementById('monthly-analysis-card');
+      analysisCard.innerHTML = `
+        <strong class="text-dodgerblue block mb-1">📊 本月銷售狀況分析 (近 30 天)</strong>
+        <ul class="text-xs space-y-1.5 text-slate-600 mt-2">
+          <li class="flex justify-between border-b border-slate-100 pb-1">
+            <span>本月總營收:</span> 
+            <strong class="text-slate-800">$${monthlyRevenue.toLocaleString()}</strong>
+          </li>
+          <li class="flex justify-between border-b border-slate-100 pb-1">
+            <span>平均單筆客單價:</span> 
+            <strong class="text-slate-800">$${monthlyAvgOrder.toLocaleString()}</strong>
+          </li>
+          <li class="flex justify-between pt-0.5">
+            <span>最熱銷商品類別:</span> 
+            <strong class="text-dodgerred font-black">${bestCategory} ${maxCatSales > 0 ? `($${maxCatSales.toLocaleString()})` : ''}</strong>
+          </li>
+        </ul>
+      `;
+
+      // Update Low stock warning assistant text
+      const lowStockProducts = state.products.filter(p => p.stock < 3);
+      const lowStockTextSpan = document.getElementById('low-stock-helper-text');
+      if (lowStockProducts.length > 0) {
+        const listStr = lowStockProducts.map(p => `【${p.name} (剩 ${p.stock})】`).join('、');
+        lowStockTextSpan.innerHTML = `現有 <strong>${lowStockProducts.length}</strong> 件商品低於庫存警告水位！請盡速補貨：<br><span class="text-xs font-bold block mt-1 text-red-700">${listStr}</span>`;
+      } else {
+        lowStockTextSpan.innerText = '當前無低庫存警告商品，備貨非常完美！';
+      }
+    }
+
+
+    /* ---------------- HISTORICAL ORDERS & EXPORT ---------------- */
+
+    function applyDateFilter() {
+      playClickSound();
+      state.selectedStartDate = document.getElementById('filter-start-date').value;
+      state.selectedEndDate = document.getElementById('filter-end-date').value;
+      renderOrdersTable();
+    }
+
+    function getFilteredOrders() {
+      if (!state.selectedStartDate || !state.selectedEndDate) return state.orders;
+
+      const start = new Date(state.selectedStartDate);
+      start.setHours(0,0,0,0);
+      const end = new Date(state.selectedEndDate);
+      end.setHours(23,59,59,999);
+
+      return state.orders.filter(o => {
+        const oDate = new Date(o.timestamp);
+        return oDate >= start && oDate <= end;
+      });
+    }
+
+    function renderOrdersTable() {
+      const tbody = document.getElementById('orders-table-body');
+      const emptyState = document.getElementById('history-empty-state');
+      tbody.innerHTML = '';
+
+      const filtered = getFilteredOrders();
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      filtered.forEach(o => {
+        const formattedDate = new Date(o.timestamp).toLocaleString('zh-TW', {
+          month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+
+        const itemsSummary = o.items.map(item => `${item.name} x${item.quantity}`).join('、');
+
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-black text-slate-800">${o.orderNo}</td>
+          <td class="py-3 px-4 text-slate-500 text-xs">${formattedDate}</td>
+          <td class="py-3 px-4 text-slate-600 font-medium max-w-xs truncate" title="${itemsSummary}">${itemsSummary}</td>
+          <td class="py-3 px-4 text-right font-bold text-dodgerblue">$${o.total.toLocaleString()}</td>
+          <td class="py-3 px-4 text-right text-xs text-slate-500">$${o.cashReceived.toLocaleString()}</td>
+          <td class="py-3 px-4 text-right text-xs text-dodgerred font-bold">$${o.change.toLocaleString()}</td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="reprintOrder('${o.id}')" class="text-xs font-bold text-slate-600 border border-slate-200 px-2 py-1 rounded bg-white hover:bg-slate-50 shadow-inner">
+              <i class="fa-solid fa-receipt"></i> 明細
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function reprintOrder(orderId) {
+      playClickSound();
+      const o = state.orders.find(item => item.id === orderId);
+      if (o) {
+        showReceiptModal(o);
+      }
+    }
+
+    // Export to Excel-compatible UTF-8 BOM CSV format
+    function exportToExcel() {
+      playClickSound();
+      const filteredOrders = getFilteredOrders();
+
+      if (filteredOrders.length === 0) {
+        showToast('目前篩選的區間內沒有可導出的數據！', 'warning');
+        return;
+      }
+
+      let csvContent = "\uFEFF";
+      csvContent += "訂單日期,訂單編號,商品明細,總金額,現場實收,找零金額\n";
+
+      filteredOrders.forEach(o => {
+        const formattedDate = new Date(o.timestamp).toLocaleString('zh-TW', {
+          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+
+        const itemsDetail = o.items.map(item => `${item.name}(${item.quantity})`).join('; ');
+        
+        const row = [
+          `"${formattedDate}"`,
+          `"${o.orderNo}"`,
+          `"${itemsDetail}"`,
+          o.total,
+          o.cashReceived,
+          o.change
+        ].join(",");
+
+        csvContent += row + "\n";
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      
+      const startStr = state.selectedStartDate || 'all';
+      const endStr = state.selectedEndDate || 'all';
+      link.setAttribute("download", `亦力宇宙_銷售明細報表_${startStr}_至_${endStr}.csv`);
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      showToast('Excel (CSV) 銷售報表導出成功！', 'success');
+    }
+
+    // Clear Historical Orders within selected Date Range (Custom Safe Dialog)
+    function clearOrdersInDateRange() {
+      playClickSound();
+      if (!state.selectedStartDate || !state.selectedEndDate) {
+        showToast('請先選取欲清除的開始與結束日期區間！', 'warning');
+        return;
+      }
+
+      const start = new Date(state.selectedStartDate);
+      start.setHours(0,0,0,0);
+      const end = new Date(state.selectedEndDate);
+      end.setHours(23,59,59,999);
+
+      // Filter local list of matches
+      const matchesToDelete = state.orders.filter(o => {
+        const oDate = new Date(o.timestamp);
+        return oDate >= start && oDate <= end;
+      });
+
+      if (matchesToDelete.length === 0) {
+        showToast('此日期區間內沒有任何訂單可供清除！', 'warning');
+        return;
+      }
+
+      // Show Custom Confirm Modal (Safe, beautiful Dodgers blue/red alert)
+      showCustomConfirm(
+        '確認清除歷史訂單',
+        `注意：此操作即將永久清除自 ${state.selectedStartDate} 至 ${state.selectedEndDate} 區間內共 ${matchesToDelete.length} 筆歷史銷售訂單！\n\n此清除動作無法還原，且會直接影響每日、每週、每月營收數據統計與排行榜。`,
+        () => {
+          // Keep only orders that fall OUTSIDE of the selected interval
+          state.orders = state.orders.filter(o => {
+            const oDate = new Date(o.timestamp);
+            return oDate < start || oDate > end;
+          });
+
+          saveOrdersToLocal();
+          renderOrdersTable();
+          renderReports(); // Recalculate and render dashboards instantly
+          showToast(`已成功清除此區間共 ${matchesToDelete.length} 筆歷史訂單！`, 'success');
+        },
+        '確認清除特定區間',
+        'bg-dodgerred hover:bg-red-700'
+      );
+    }
+
+
+    /* ---------------- ALL RENDER TRIGGER ---------------- */
+    function renderAll() {
+      renderCategoryFilters();
+      renderProductsGrid();
+      renderCart();
+    }
+
+    // App Mount Trigger
+    window.onload = function() {
+      initData();
+    }
+  </script>
+</body>
+</html>
